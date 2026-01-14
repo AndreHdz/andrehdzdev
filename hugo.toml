@@ -1,0 +1,4 @@
+baseURL = 'https://andrehdz.dev/'
+languageCode = 'es-mx'
+title = 'Bienvenido | AndreHdz.dev'
+theme = 'andrehdzdev'

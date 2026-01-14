@@ -1,0 +1,14 @@
+# Terraform
+/infra/*.tfstate
+/infra/*.tfstate.*
+/infra/.terraform/
+/infra/.terraform.lock.hcl
+/infra/*.tfvars
+/infra/crash.log
+/infra/override.tf
+/infra/override.tf.json
+
+# Hugo
+/resources/_gen/
+.hugo_build.lock
+public/

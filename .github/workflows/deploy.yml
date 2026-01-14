@@ -1,0 +1,45 @@
+name: Deploy Hugo to S3 + CloudFront
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch: {}
+
+permissions:
+  id-token: write   # requerido para OIDC
+  contents: read
+
+env:
+  AWS_REGION: us-east-2
+  S3_BUCKET: andrehdzdev
+  CLOUDFRONT_DISTRIBUTION_ID: E3U9X70JOCDFLJ
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.125.0"
+          extended: true
+
+      - name: Build
+        run: hugo --minify
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::671334746009:role/SyncS3FromAndreHdzRepo
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sync to S3
+        run: aws s3 sync public/ s3://${{ env.S3_BUCKET }} --delete
+
+      - name: Invalidate CloudFront (only on main)
+        if: github.ref == 'refs/heads/main'
+        run: aws cloudfront create-invalidation --distribution-id ${{ env.CLOUDFRONT_DISTRIBUTION_ID }} --paths "/index.html" "/"
