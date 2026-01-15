@@ -33,6 +33,41 @@ resource "aws_cloudfront_origin_access_control" "oac" {
   signing_protocol                  = "sigv4"
 }
 
+# -----------------------
+# CloudFront Function (pretty URLs)
+# /about -> /about/index.html
+# /about/ -> /about/index.html
+# -----------------------
+resource "aws_cloudfront_function" "pretty_urls" {
+  name    = "${var.bucket_name}-pretty-urls"
+  runtime = "cloudfront-js-1.0"
+  comment = "Rewrite /path and /path/ to /path/index.html for S3 origin"
+  publish = true
+
+  code = <<-JS
+function handler(event) {
+  var request = event.request;
+  var uri = request.uri;
+
+  // /about/ -> /about/index.html
+  if (uri.endsWith('/')) {
+    request.uri += 'index.html';
+    return request;
+  }
+
+  // /about -> /about/index.html
+  if (!uri.includes('.')) {
+    request.uri += '/index.html';
+  }
+
+  return request;
+}
+JS
+}
+
+# -----------------------
+# CloudFront Distribution
+# -----------------------
 resource "aws_cloudfront_distribution" "cdn" {
   enabled             = true
   default_root_object = "index.html"
@@ -55,6 +90,11 @@ resource "aws_cloudfront_distribution" "cdn" {
       cookies {
         forward = "none"
       }
+    }
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.pretty_urls.arn
     }
   }
 
